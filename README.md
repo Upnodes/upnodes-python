@@ -9,7 +9,7 @@ pip install upnodes
 export UPN_TOKEN=upk_…          # Upnodes panel → API tokens
 ```
 
-No dependencies beyond the Python standard library (3.9+).
+No dependencies beyond the Python standard library (3.10+).
 
 ## Command line
 

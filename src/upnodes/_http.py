@@ -1,4 +1,4 @@
-"""Minimal HTTP layer on the standard library: no dependencies, Python 3.9+."""
+"""Minimal HTTP layer on the standard library: no dependencies, Python 3.10+."""
 from __future__ import annotations
 
 import json
