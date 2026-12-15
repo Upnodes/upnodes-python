@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "upnodes"
+dynamic = ["version"]
+description = "Python client and CLI for Upnodes: authoritative DNS, static sites, tunnels and code sandboxes."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Upnodes" }]
+keywords = ["dns", "hosting", "static-site", "tunnel", "sandbox", "mcp", "cli"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet :: Name Service (DNS)",
+  "Topic :: Internet :: WWW/HTTP :: Site Management",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=2", "httpx>=0.27"]
+
+[project.scripts]
+upn = "upnodes.cli:main"
+
+[project.urls]
+Homepage = "https://upnodes.net"
+Documentation = "https://upnodes.net/en/docs/"
+Status = "https://status.upnodes.net"
+
+[tool.hatch.version]
+path = "src/upnodes/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/upnodes"]
