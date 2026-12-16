@@ -5,14 +5,17 @@ import hashlib
 import io
 import os
 import platform
+import signal
 import stat
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 
 from ._http import UpnodesError
 
+GONE_AFTER = 45  # seconds of "Service not exist" before giving up
 RATHOLE_VER = "v0.5.0"
 RATHOLE = {  # platform → (release asset, sha256)
     "linux-x86_64": ("rathole-x86_64-unknown-linux-gnu.zip", "3e7d0d0f365120cd3cd351d147d1a12ee960c8068b464d4dd533a3821873b80e"),
@@ -93,10 +96,44 @@ def run(cfg: dict, local: str) -> int:
     print(f"https://{cfg['host']}  →  {local_addr(local)}   (Ctrl+C to stop)", flush=True)
     env = {**os.environ, "RUST_LOG": os.environ.get("RUST_LOG", "warn")}
     try:
-        return subprocess.run([exe, "--client", conf], env=env).returncode
-    except KeyboardInterrupt:
-        print("\ntunnel stopped")
-        return 0
+        proc = subprocess.Popen([exe, "--client", conf], env=env, stderr=subprocess.PIPE, text=True, errors="replace", bufsize=1)
     except OSError as e:
         hint = " (on Apple silicon install Rosetta: softwareupdate --install-rosetta)" if sys.platform == "darwin" else ""
         raise UpnodesError(0, f"cannot start rathole: {e}{hint}") from None
+
+    # kill/terminal closed → stop rathole too, never leave it running alone
+    def _stop(signum, _frame):
+        proc.terminate()
+        raise SystemExit(128 + signum)
+    for sig in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, sig):
+            signal.signal(getattr(signal, sig), _stop)
+
+    first = last = 0.0
+    hits = 0
+    try:
+        for line in proc.stderr:
+            sys.stderr.write(line)
+            if "Service not exist" not in line:
+                continue
+            now = time.monotonic()
+            if now - last > 15:
+                first, hits = now, 0
+            last, hits = now, hits + 1
+            # a brand-new tunnel can take a few seconds to reach the edge; a minute of refusals means it is gone
+            if hits >= 15 and now - first >= GONE_AFTER:
+                proc.terminate()
+                proc.wait(timeout=10)
+                raise UpnodesError(404, f"{cfg['host']} is not active on the edge: the tunnel was deleted or "
+                                        "suspended (check with: upn tunnel list)")
+        return proc.wait()
+    except KeyboardInterrupt:
+        print("\ntunnel stopped")
+        return 0
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()

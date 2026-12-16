@@ -6,7 +6,7 @@
     up.pages.deploy("./dist", "www.example.com")
     print(up.sandbox.run("print(2 + 2)").stdout)
 """
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from ._http import UpnodesError  # noqa: E402
 from .client import SandboxResult, Upnodes  # noqa: E402
